@@ -97,6 +97,7 @@
     .row .name { flex: 1; }
   .price, .line-total { font-size: .95rem; white-space: nowrap; text-align: right; }
   .price { min-width: 64px; color: var(--muted); }
+  .price s { margin-right: 6px; font-size: .85rem; opacity: .65; }
   .line-total { min-width: 72px; font-weight: 500; color: var(--muted); }
   .row.has-qty .line-total { color: var(--wine); }
   .row.blanc.has-qty .name { color: #928e3d; }
@@ -259,23 +260,23 @@
   // prix : prix de la bouteille en € (avec un point)  ·  max : quantité maximale pour cette cuvée
   const CUVEES = [
     { groupe: "Givry Rouge", vins: [
-      { nom: 'Givry Rouge', prix: 15.20, max: 36 },
-      { nom: 'Givry Rouge', italique: '"Champ la Dame"', prix: 16.80, max: 36 },
-      { nom: 'Givry Rouge 1er cru', italique: '"La Grande Berge"', prix: 22.40, max: 36 },
-      { nom: 'Givry Rouge 1er cru', italique: '"Ozymandias"', prix: 23.20, max: 24 },
-      { nom: 'Givry Rouge 1er cru', italique: '"Clos du Vernoy - Monopole"', prix: 23.20, max: 24 }
+      { nom: 'Givry Rouge', prix: 15.20, prixCave: 19.00, max: 36 },
+      { nom: 'Givry Rouge', italique: '"Champ la Dame"', prix: 16.80, prixCave: 21.00, max: 36 },
+      { nom: 'Givry Rouge 1er cru', italique: '"La Grande Berge"', prix: 22.40, prixCave: 28.00, max: 36 },
+      { nom: 'Givry Rouge 1er cru', italique: '"Ozymandias"', prix: 23.20, prixCave: 29.00, max: 24 },
+      { nom: 'Givry Rouge 1er cru', italique: '"Clos du Vernoy - Monopole"', prix: 23.20, prixCave: 29.00, max: 24 }
     ]},
     { groupe: "Givry Blanc", vins: [
-      { nom: 'Givry Blanc', prix: 15.20, max: 12 },
-      { nom: 'Givry Blanc', italique: '"En Chenèves"', prix: 18.40, max: 12 },
-      { nom: 'Givry Blanc 1er cru', italique: '"Les Grandes Vignes"', prix: 23.20, max: 6 }
+      { nom: 'Givry Blanc', prix: 15.20, prixCave: 19.00, max: 12 },
+      { nom: 'Givry Blanc', italique: '"En Chenèves"', prix: 18.40, prixCave: 23.00, max: 12 },
+      { nom: 'Givry Blanc 1er cru', italique: '"Les Grandes Vignes"', prix: 23.20, prixCave: 30.00 max: 6 }
     ]},
     { groupe: "Bourgogne", vins: [
-      { nom: 'Bourgogne Rouge', prix: 14.00, max: 12 }
+      { nom: 'Bourgogne Rouge', prix: 14.90, prixCave: 14.90 max: 12 }
     ]},
     { groupe: "Mercurey", vins: [
-      { nom: "Mercurey Rouge Premiers Pas...", prix: 18.00, max: 12 },
-      { nom: 'Mercurey Rouge 1er cru Clos des Montaigus', prix: 27.00, max: 24 }
+      { nom: "Mercurey Rouge Premiers Pas...", prix: 19.50, prixCave: 24.50 max: 12 },
+      { nom: 'Mercurey Rouge 1er cru Clos des Montaigus', prix: 28.60, prixCave: 36.00, max: 24 }
     ]}
   ];
 
@@ -301,7 +302,7 @@
       const label = escapeHtml(v.nom) + (v.italique ? " <em>" + escapeHtml(v.italique) + "</em>" : "");
       row.innerHTML =
         '<div class="name">' + label + '</div>' +
-        '<div class="price">' + formatEuro(v.prix) + '</div>' +
+        '<div class="price">' + (v.prixCave ? '<s>' + formatEuro(v.prixCave) + '</s>' : '') + formatEuro(v.prix) + '</div>' +
         '<div class="stepper">' +
           '<button type="button" aria-label="Retirer une bouteille">−</button>' +
           '<input type="number" min="0" max="' + max + '" value="0" inputmode="numeric" aria-label="Quantité : ' + escapeHtml(plainName(v)) + '">' +
