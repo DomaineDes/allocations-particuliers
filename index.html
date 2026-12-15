@@ -94,6 +94,11 @@
   .row .name { font-family: "Cormorant Garamond", serif; font-size: 1.28rem; line-height: 1.25; }
   .row .name em { font-style: italic; }
   .row.has-qty .name { color: var(--wine); font-weight: 600; }
+    .row .name { flex: 1; }
+  .price, .line-total { font-size: .95rem; white-space: nowrap; text-align: right; }
+  .price { min-width: 64px; color: var(--muted); }
+  .line-total { min-width: 72px; font-weight: 500; color: var(--muted); }
+  .row.has-qty .line-total { color: var(--wine); }
   .row.blanc.has-qty .name { color: #928e3d; }
 
   .stepper { display: inline-flex; align-items: center; flex-shrink: 0; }
@@ -177,8 +182,10 @@
   @media (max-width: 560px) {
     .grid { grid-template-columns: 1fr; }
     .card { padding: 4px 16px; }
-    .row { gap: 10px; }
-    .row .name { font-size: 1.15rem; }
+    .row { gap: 10px; flex-wrap: wrap; }
+    .row .name { font-size: 1.15rem; flex: 1 1 100%; }
+    .price { flex: 1; text-align: left; min-width: 0; }
+    .line-total { min-width: 64px; }
   }
 </style>
 </head>
@@ -215,6 +222,7 @@
         <legend>Vos vins · Millésime 2025</legend>
         <div class="card" id="wines"></div>
         <div class="total"><span>Total de bouteilles souhaitées</span><strong id="total">0</strong></div>
+        <div class="total" style="margin-top:4px"><span>Montant total estimé</span><strong id="totalEuro">0 €</strong></div>
       </fieldset>
 
       <fieldset>
@@ -242,31 +250,32 @@
 </main>
 
 <script>
-  // ============ À PERSONNALISER ============
+    // ============ À PERSONNALISER ============
   const ACCESS_KEY = "75669a89-cbcd-4436-a48c-42289ae54fa1";   // clé reçue par e-mail de web3forms.com
-  const MAX_PAR_CUVEE = 42;                   // quantité maximale par cuvée
+  const MAX_PAR_CUVEE = 42;                   // quantité maximale par cuvée (si "max" n'est pas précisé pour une cuvée)
   // =========================================
 
   // Les parties entre guillemets s'affichent en italique.
+  // prix : prix de la bouteille en € (avec un point)  ·  max : quantité maximale pour cette cuvée
   const CUVEES = [
     { groupe: "Givry Rouge", vins: [
-      { nom: 'Givry Rouge' },
-      { nom: 'Givry Rouge', italique: '"Champ la Dame"' },
-      { nom: 'Givry Rouge 1er cru', italique: '"La Grande Berge"' },
-      { nom: 'Givry Rouge 1er cru', italique: '"Ozymandias"' },
-      { nom: 'Givry Rouge 1er cru', italique: '"Clos du Vernoy - Monopole"' }
+      { nom: 'Givry Rouge', prix: 15.20, max: 36 },
+      { nom: 'Givry Rouge', italique: '"Champ la Dame"', prix: 16.80, max: 36 },
+      { nom: 'Givry Rouge 1er cru', italique: '"La Grande Berge"', prix: 22.40, max: 36 },
+      { nom: 'Givry Rouge 1er cru', italique: '"Ozymandias"', prix: 23.20, max: 24 },
+      { nom: 'Givry Rouge 1er cru', italique: '"Clos du Vernoy - Monopole"', prix: 23.20, max: 24 }
     ]},
     { groupe: "Givry Blanc", vins: [
-      { nom: 'Givry Blanc' },
-      { nom: 'Givry Blanc', italique: '"En Chenèves"' },
-      { nom: 'Givry Blanc 1er cru', italique: '"Les Grandes Vignes"' }
+      { nom: 'Givry Blanc', prix: 15.20, max: 12 },
+      { nom: 'Givry Blanc', italique: '"En Chenèves"', prix: 18.40, max: 12 },
+      { nom: 'Givry Blanc 1er cru', italique: '"Les Grandes Vignes"', prix: 23.20, max: 6 }
     ]},
     { groupe: "Bourgogne", vins: [
-      { nom: 'Bourgogne Rouge' }
+      { nom: 'Bourgogne Rouge', prix: 14.00, max: 12 }
     ]},
     { groupe: "Mercurey", vins: [
-      { nom: "Mercurey Rouge P'tit Loup" },
-      { nom: 'Mercurey Rouge 1er cru Clos des Montaigus' }
+      { nom: "Mercurey Rouge Premiers Pas...", prix: 18.00, max: 12 },
+      { nom: 'Mercurey Rouge 1er cru Clos des Montaigus', prix: 27.00, max: 24 }
     ]}
   ];
 
@@ -277,6 +286,7 @@
 
   const escapeHtml = s => s.replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
   const plainName = v => v.italique ? v.nom + " " + v.italique : v.nom;
+  const formatEuro = n => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: Number.isInteger(n) ? 0 : 2 });
 
   CUVEES.forEach(g => {
     const h = document.createElement("div");
@@ -285,22 +295,27 @@
     winesEl.appendChild(h);
 
     g.vins.forEach(v => {
+      const max = v.max ?? MAX_PAR_CUVEE;
       const row = document.createElement("div");
-     row.className = "row" + (g.groupe === "Givry Blanc" ? " blanc" : "");
+      row.className = "row" + (g.groupe === "Givry Blanc" ? " blanc" : "");
       const label = escapeHtml(v.nom) + (v.italique ? " <em>" + escapeHtml(v.italique) + "</em>" : "");
       row.innerHTML =
         '<div class="name">' + label + '</div>' +
+        '<div class="price">' + formatEuro(v.prix) + '</div>' +
         '<div class="stepper">' +
           '<button type="button" aria-label="Retirer une bouteille">−</button>' +
-          '<input type="number" min="0" max="' + MAX_PAR_CUVEE + '" value="0" inputmode="numeric" aria-label="Quantité : ' + escapeHtml(plainName(v)) + '">' +
+          '<input type="number" min="0" max="' + max + '" value="0" inputmode="numeric" aria-label="Quantité : ' + escapeHtml(plainName(v)) + '">' +
           '<button type="button" aria-label="Ajouter une bouteille">+</button>' +
-        '</div>';
+        '</div>' +
+        '<div class="line-total">–</div>';
       const [minus, plus] = row.querySelectorAll("button");
       const input = row.querySelector("input");
+      const lineTotal = row.querySelector(".line-total");
       const set = n => {
-        n = Math.max(0, Math.min(MAX_PAR_CUVEE, parseInt(n, 10) || 0));
+        n = Math.max(0, Math.min(max, parseInt(n, 10) || 0));
         input.value = n;
         row.classList.toggle("has-qty", n > 0);
+        lineTotal.textContent = n > 0 ? formatEuro(n * v.prix) : "–";
         updateTotal();
       };
       minus.addEventListener("click", () => set(+input.value - 1));
@@ -313,6 +328,7 @@
 
   function updateTotal() {
     totalEl.textContent = inputs.reduce((s, x) => s + (parseInt(x.input.value, 10) || 0), 0);
+    document.getElementById("totalEuro").textContent = formatEuro(inputs.reduce((s, x) => s + (parseInt(x.input.value, 10) || 0) * x.v.prix, 0));
   }
 
   document.getElementById("orderForm").addEventListener("submit", async e => {
@@ -333,8 +349,10 @@
 
     const recap = inputs
       .filter(x => (parseInt(x.input.value, 10) || 0) > 0)
-      .map(x => "• " + plainName(x.v) + " 2025 : " + x.input.value + " bouteille" + (x.input.value > 1 ? "s" : ""))
+      .map(x => "• " + plainName(x.v) + " 2025 : " + x.input.value + " bouteille" + (x.input.value > 1 ? "s" : "") + " × " + formatEuro(x.v.prix) + " = " + formatEuro(x.input.value * x.v.prix))
       .join("\n");
+
+    const montant = inputs.reduce((s, x) => s + (parseInt(x.input.value, 10) || 0) * x.v.prix, 0);
 
     const payload = {
       access_key: ACCESS_KEY,
@@ -346,6 +364,7 @@
       "Téléphone": f.telephone.value.trim() || "—",
       "Commande souhaitée": recap,
       "Total de bouteilles": total,
+      "Montant total estimé": formatEuro(montant),
       "Message": f.message.value.trim() || "—"
     };
 
